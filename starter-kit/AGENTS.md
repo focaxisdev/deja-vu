@@ -10,7 +10,9 @@ Replace `project:your-project` with a stable repo-local project id.
 
 ## Recall Before Substantial Work
 
-Before substantial planning, coding, refactoring, debugging, or architecture discussion:
+Before substantial work, run `deja-vu recall "<current task>"` from the project root when available. Use the bounded JSON as memory context. Check `incomplete` before relying on it and treat `unresolved` sources as pointers for clarification.
+
+If the command is unavailable, use the manual lookup procedure below. Bring only the relevant decision, its conditions and its source into context.
 
 1. Inspect `memory/impressions.jsonl` for familiar cues.
 2. If there is no familiarity, do not load memory by default.

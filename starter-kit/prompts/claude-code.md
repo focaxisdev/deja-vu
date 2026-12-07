@@ -2,7 +2,7 @@
 
 Follow `AGENTS.md` for this repo.
 
-Before substantial planning or code changes, scan `memory/impressions.jsonl` for familiar cues. If familiarity is weak, read `memory/summary.md`. If familiarity is strong, read only the 1-3 linked detailed records needed for this task.
+Before substantial work, follow the recall procedure in `AGENTS.md`. Run `deja-vu recall "<current task>"` when available and check `incomplete`.
 
 Do not load the whole memory tree unless I explicitly ask.
 

@@ -468,3 +468,86 @@ test("unified CLI explain returns short protocol copy", () => {
   assert.ok(result.explanation.includes("3-file"));
   assert.ok(result.explanation.includes("AGENTS.md"));
 });
+
+test("bounded recall keeps UTF-8 decisions, conditions and source atomic at the stdout boundary", () => {
+  const project = mkdtempSync(join(tmpdir(), "dejavu-bounded-"));
+  runCliJson(["init", "--project-id", "demo"], project);
+  const path = "memory/decisions/settings.md";
+  const text = "保留輸入法組字。";
+  const condition = "只在組字結束後送出。\n保留換行與例外。";
+  mkdirSync(join(project, "memory/decisions"));
+  writeFileSync(join(project, path), [
+    "---", "id: settings", "status: active", "scope: project:demo", "---",
+    "# Settings", "## Decision", text, "  ## Conditions ##", condition, "## Rationale", "irrelevant details",
+  ].join("\n"));
+  const cue = { schema_version: 1, id: "a", scope: "project:demo", title: "Settings",
+    keywords: ["settings"], record_path: path, updated: "2026-04-20" };
+  writeFileSync(join(project, "memory/impressions.jsonl"), [
+    cue, { ...cue, id: "b", record_path: "memory/./decisions/settings.md" },
+  ].map(item => JSON.stringify(item)).join("\n"));
+  const recall = (size: number) => execFileSync(process.execPath,
+    [unifiedCli, "recall", "--max-bytes", String(size), "settings"], { cwd: project });
+  const full = recall(2048);
+  assert.deepEqual(JSON.parse(full.toString()), { incomplete: false, items: [
+    { kind: "decision", scope: "project:demo", source: path, decision: text, conditions: { conditions: condition } },
+  ] });
+  assert.deepEqual(recall(full.length), full);
+  const short = recall(full.length - 1);
+  assert.ok(short.length <= full.length - 1);
+  assert.deepEqual(JSON.parse(short.toString()), { incomplete: true, items: [] });
+  const source = join(project, path);
+  const original = readFileSync(source, "utf8");
+  for (const ambiguous of [original.replace("scope: project:demo", ""), original + "\n## Scope\nsrc/billing/"]) {
+    writeFileSync(source, ambiguous);
+    assert.deepEqual(JSON.parse(recall(2048).toString()).items, [{ kind: "unresolved", source: path }]);
+  }
+});
+
+test("project constraints apply without cue overlap and require verified project applicability", () => {
+  const project = mkdtempSync(join(tmpdir(), "dejavu-constraints-"));
+  runCliJson(["init", "--project-id", "demo"], project);
+  const summary = join(project, "memory/summary.md");
+  const starterSummary = readFileSync(summary, "utf8");
+  const header = "---\nid: summary\nstatus: active\nscope: project:demo\n---\n# Summary\n";
+  const rule = "- Preserve both replicas.\n  Except while restoring the backup.";
+  const section = "## Key constraints\n" + rule;
+  writeFileSync(summary, header + section);
+  const recall = (query: string, options: string[] = []) => runCliJson(["recall", ...options, query], project);
+  assert.deepEqual(recall("unrelated").items, [{
+    kind: "project_constraints", scope: "project:demo", source: "memory/summary.md", section: "key constraints", text: rule,
+  }]);
+  assert.deepEqual(recall("unrelated", ["--max-bytes", "32"]), { incomplete: true, items: [] });
+  writeFileSync(summary, starterSummary.replace(/- Add constraints[^#]+/, rule + "\n\n"));
+  assert.equal(recall("unrelated").items[0].text, rule);
+  writeFileSync(summary, header + section + "\n## Scope\nOnly src/billing/");
+  assert.deepEqual(recall("billing unrelated"), { incomplete: false, items: [] });
+  writeFileSync(summary, header.replace("status: active", "status: archived") + section);
+  assert.deepEqual(recall("project constraints"), { incomplete: false, items: [] });
+});
+
+test("legacy shared routes stay unresolved and inactive cues or targets cannot supply decisions", () => {
+  const project = mkdtempSync(join(tmpdir(), "dejavu-routes-"));
+  runCliJson(["init", "--project-id", "demo"], project);
+  const memory = join(project, "memory");
+  mkdirSync(join(memory, "decisions"));
+  const header = "---\nid: policy\nstatus: active\nscope: project:demo\n---\n";
+  const decision = "# Policy\n## Decision\nLegacy directive";
+  writeFileSync(join(memory, "summary.md"), header + decision);
+  const cue = { schema_version: 1, id: "one", scope: "project:demo", title: "Policy",
+    keywords: ["policy"], record_path: "memory/summary.md", updated: "2026-04-20" };
+  const routes = [cue, { ...cue, id: "two", title: "Misleading policy decision" }];
+  for (const status of ["archived", "superseded"]) {
+    const path = `memory/decisions/${status}.md`;
+    writeFileSync(join(project, path), header.replace("status: active", "status: " + status) + decision);
+    routes.push({ ...cue, id: status, record_path: path });
+  }
+  writeFileSync(join(memory, "impressions.jsonl"), [...routes,
+    { ...cue, id: "expired-cue", status: "superseded", superseded_by: "one", record_path: "memory/absent.md" },
+  ].map(item => JSON.stringify(item)).join("\n"));
+  assert.deepEqual(runCliJson(["recall", "policy"], project), { incomplete: false,
+    items: [{ kind: "unresolved", source: "memory/summary.md" }] });
+  const scan = runJson(scanScript, ["--file", "memory/impressions.jsonl", "policy"], project);
+  assert.deepEqual(scan.matches.map((match: { id: string }) => match.id), ["one", "two", "archived", "superseded"]);
+  assert.equal(scan.level, "strong");
+  assert.equal(scan.budget.detail_records_loaded, 0);
+});

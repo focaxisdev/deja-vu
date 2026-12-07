@@ -103,24 +103,17 @@ This separation matters: rules tell the agent what to do, the summary restores b
 
 ## Recall flow
 
-```text
-task
-  -> scan memory/impressions.jsonl
-  -> none:   load nothing
-  -> weak:   load memory/summary.md
-  -> strong: load 1-3 linked records
-  -> work
-  -> write back durable memory only
+From this checkout, the agent can run the read-only CLI before substantial work.
+
+```bash
+node scripts/deja-vu.mjs recall --max-bytes 2048 "current task"
 ```
 
-Default recall budget:
-
-- impression scan: always allowed
-- summary: at most one file
-- detailed records: one to three files
-- full memory tree: only when the user explicitly asks
-
-The goal is not to store more. The goal is to recall less, better.
+An installation built from this branch exposes the same command as `deja-vu recall`.
+Use its JSON output as memory context. Each decision carries the conditions and source
+needed to check it. An `unresolved` item identifies a file that needs clarification.
+When `incomplete` is true, check the budget and cited sources before relying on the result.
+See the [scripted recall contract](./docs/scripted-recall.md).
 
 ## Agent compatibility
 

@@ -14,7 +14,9 @@ Scripts are optional. If the scanner is missing, an agent can inspect `memory/im
 
 ### Pre-task recall
 
-Before substantial planning, coding, or answering:
+Before substantial work, run `deja-vu recall "<current task>"` when available. Use its bounded result as context and check `incomplete`.
+
+For a manual or legacy scanner lookup:
 
 1. Run `node scripts/dejavu-scan-memory.mjs "<task>"` when the script exists.
 2. If the scan level is `not_initialized`, create or ask for the three required files.

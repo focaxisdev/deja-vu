@@ -209,10 +209,8 @@ function initCommand(values) {
 
   const prompt = [
     "Follow AGENTS.md.",
-    "Before substantial planning or code changes, scan memory/impressions.jsonl for familiar cues.",
-    "If familiarity is weak, read memory/summary.md.",
-    "If familiarity is strong, read only the 1-3 linked detailed records needed for this task.",
-    "Do not load the whole memory tree unless I ask.",
+    'Before substantial work, run deja-vu recall "<current task>" when available and check incomplete.',
+    "Use the manual lookup procedure in AGENTS.md when the command is unavailable.",
     "After the task, write back only durable memory.",
   ].join(" ");
 
@@ -402,7 +400,7 @@ function explainCommand(values) {
   const text =
     "Deja Vu is a 3-file, repo-local memory system for AI coding agents. " +
     "Use AGENTS.md for rules, memory/summary.md for durable project context, and memory/impressions.jsonl for tiny recall cues. " +
-    "Before substantial work, scan cues first; load the summary only for weak familiarity; load 1-3 linked records for strong familiarity; write back only durable memory. " +
+    "Before substantial work, use deja-vu recall when available or follow the manual lookup in AGENTS.md. Write back only durable memory. " +
     "No database, vector store, embeddings, SaaS, daemon, or npm install is required.";
   if (json) {
     print({ explanation: text }, true);
@@ -418,6 +416,7 @@ function help() {
       "",
       "Commands:",
       "  init      Create the three-file Deja Vu starter setup",
+      "  recall    Read task-relevant memory within a UTF-8 byte budget",
       "  doctor    Check Deja Vu memory health and safety",
       "  explain   Print a short explanation to paste into an agent chat",
       "",
@@ -435,6 +434,9 @@ function help() {
 try {
   if (command === "init") {
     initCommand(commandArgs);
+  } else if (command === "recall") {
+    const { recallCommand } = await import("./lib/bounded-recall.mjs");
+    recallCommand(commandArgs);
   } else if (command === "doctor") {
     doctorCommand(commandArgs);
   } else if (command === "explain") {
@@ -447,7 +449,7 @@ try {
     process.exitCode = 2;
   }
 } catch (error) {
-  if (args.includes("--json") || args.includes("--json=true")) {
+  if (command !== "recall" && (args.includes("--json") || args.includes("--json=true"))) {
     print({
       ok: false,
       ready: false,

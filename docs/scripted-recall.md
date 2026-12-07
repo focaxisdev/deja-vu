@@ -2,7 +2,24 @@
 
 Scripted recall lets a host scan for familiarity before spending tokens on memory files.
 
-The default script is:
+## Bounded agent recall
+
+Before substantial work, run the command from the project root. A local installation built from this source exposes `deja-vu recall`.
+
+```bash
+node scripts/deja-vu.mjs recall --memory-root docs/examples/settings-project/memory --max-bytes 2048 "settings sync"
+```
+
+Pass stdout directly as project memory. The default ceiling is 2048 UTF-8 bytes for the entire JSON object including the final newline. The file-based CLI has no model tokenizer. `--max-bytes` must allow at least the empty envelope. Invalid setup, unreadable routes and invalid arguments produce a nonzero exit with a diagnostic on stderr.
+
+- **Decisions.** Active, project-scoped Markdown under `memory/decisions/` with a single `## Decision` supplies the decision text. Consequences, constraints, conditions and exceptions travel with it. A separate scope or applicability field must agree with the project identity to yield a decision. The source path identifies the canonical file in the working tree. Treat prose conditions as written.
+- **Project constraints.** The active project summary can explicitly declare key, stable or project-wide constraints in level-two sections. Each complete section travels ahead of ranked results, even with zero cue overlap. An unrecognized summary section can narrow applicability and prevents automatic project-wide use. The v0.4 protocol identifies projects only. Module and path applicability require independent evidence.
+- **Unresolved sources.** A matched summary route, open loop or unsupported Markdown shape yields a file pointer for clarification. Multiple cues to one unsectioned summary produce one pointer. The CLI uses the protocol's flat frontmatter and Markdown headings. Unrecognized introductions, ambiguous structures and unfamiliar decision fields require source review. Keep decision qualifications in the decision or its condition sections.
+- **Selection and budget.** The scanner's cue score ranks active routes. Recall considers distinct sources scoring at least 0.35 and reads at most three linked details. Archived and superseded records supply no decisions. A unit is emitted whole or omitted. Check `incomplete` for omissions due to the byte budget or detail limit. An empty list with `incomplete: true` can mean even the required constraints did not fit. Use a larger budget or clarify the source before acting.
+
+## Legacy cue scanner
+
+To inspect cue scores and route diagnostics, run:
 
 ```bash
 node scripts/dejavu-scan-memory.mjs "current task or user request"
