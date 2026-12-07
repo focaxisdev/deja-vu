@@ -56,10 +56,9 @@ Paste one prompt from `prompts/` into your agent session, then ask for real work
 The agent should:
 
 1. read `AGENTS.md`
-2. scan `memory/impressions.jsonl`
-3. read `memory/summary.md` only when useful
-4. read at most 1-3 detailed records for strong matches
-5. write back only durable memory
+2. run `deja-vu recall "<current task>"` when available and check `incomplete`
+3. follow the manual lookup in `AGENTS.md` for a copy-only installation
+4. write back only durable memory
 
 Do not store secrets, API keys, PII, full transcripts, or low-value chatter.
 

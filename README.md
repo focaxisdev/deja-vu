@@ -11,24 +11,19 @@ Deja Vu is a three-file, repo-local memory system that any capable coding agent 
 
 No database. No vector store. No embeddings. No SaaS. No daemon. No required npm install.
 
-## Latest update: more reliable, bounded recall
+## New in v0.9.0 — bounded, traceable CLI recall
 
-**[v0.8.0 is published on npm](https://www.npmjs.com/package/@focaxisdev/deja-vu/v/0.8.0) and [GitHub](https://github.com/focaxisdev/deja-vu/releases/tag/v0.8.0).**
-Published-artifact and clean-install checks pass on Ubuntu and Windows; see the
-[release notes](./docs/release-v0.8.0.md) and [registry verification evidence](./docs/registry-v0.8.0-verification.md).
+Run `deja-vu recall "settings sync"` before working on a task. The CLI uses
+repo-local cues to select relevant decisions and returns each one with its
+conditions and the Markdown source you can check. Explicit project-wide
+constraints take priority even when the task uses different words.
 
-The optional TypeScript engine now keeps eligible memories from being hidden by
-less relevant ranking winners. It also adds bounded prompt excerpts, recoverable
-deletion and supersession, and opt-in query aliases and embedding-cache reuse.
-The three-file protocol and [60-second setup](#start-in-60-seconds) stay the same.
+The default limit is **2048 UTF-8 bytes** for the entire JSON response.
+Set `--max-bytes` to change it. When a complete item cannot fit, recall omits
+that item and sets `incomplete` to `true`. Ambiguous routes yield an
+`unresolved` source pointer. Existing Markdown and JSONL work without migration.
 
-Efficiency depends on the workload and enabled options: these changes do not
-make every request faster. Explicit aliases are routing rules, not a new
-multilingual semantic model.
-
-**[Read the full update, opt-in examples and migration notes](./docs/recall-update.md)**
-· [Measurements and tradeoffs](./docs/release-recall-lifecycle.md)
-· [Complete Ubuntu/Windows acceptance evidence](./docs/actions-acceptance-results.md)
+[CLI examples and output contract](./docs/scripted-recall.md) · [Changelog](./CHANGELOG.md)
 
 ![Deja Vu turns tiny repo-local cues into minimal, relevant recall](./docs/assets/deja-vu-preview.svg)
 
@@ -103,24 +98,17 @@ This separation matters: rules tell the agent what to do, the summary restores b
 
 ## Recall flow
 
-```text
-task
-  -> scan memory/impressions.jsonl
-  -> none:   load nothing
-  -> weak:   load memory/summary.md
-  -> strong: load 1-3 linked records
-  -> work
-  -> write back durable memory only
+From this checkout, the agent can run the read-only CLI before substantial work.
+
+```bash
+node scripts/deja-vu.mjs recall --max-bytes 2048 "current task"
 ```
 
-Default recall budget:
-
-- impression scan: always allowed
-- summary: at most one file
-- detailed records: one to three files
-- full memory tree: only when the user explicitly asks
-
-The goal is not to store more. The goal is to recall less, better.
+The v0.9.0 CLI exposes the same command as `deja-vu recall`.
+Use its JSON output as memory context. Each decision carries the conditions and source
+needed to check it. An `unresolved` item identifies a file that needs clarification.
+When `incomplete` is true, check the budget and cited sources before relying on the result.
+See the [scripted recall contract](./docs/scripted-recall.md).
 
 ## Agent compatibility
 

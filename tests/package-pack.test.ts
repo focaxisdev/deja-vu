@@ -84,6 +84,10 @@ test("package metadata exposes memory CLI binaries and starter kit", () => {
   assert.equal(runInstalled("deja-vu.mjs", ["doctor", "--json"]).ok, true);
   assert.equal(runInstalled("dejavu-lint-memory.mjs", []).ok, true);
   assert.equal(runInstalled("dejavu-scan-memory.mjs", ["project constraints"]).ok, true);
+  const recall = runInstalled("deja-vu.mjs", ["recall", "--cwd", join(installedRoot, "docs/examples/settings-project"), "settings"]);
+  assert.equal(recall.incomplete, false);
+  assert.match(recall.items[0].decision, /while composition is active/);
+  assert.equal(recall.items[0].source, "memory/decisions/settings-sync.md");
   assert.equal(runInstalled("dejavu-feedback-report.mjs", []).ok, true);
   const smoke = execFileSync(process.execPath, ["--input-type=module", "-e", `
     import assert from "node:assert/strict";
