@@ -13,7 +13,7 @@ No database. No vector store. No embeddings. No SaaS. No daemon. No required npm
 
 ## New in v0.9.0 — bounded, traceable CLI recall
 
-Run `deja-vu recall "settings sync"` before working on a task. The CLI uses
+Before working on a task, the v0.9.0 recall CLI uses
 repo-local cues to select relevant decisions and returns each one with its
 conditions and the Markdown source you can check. Explicit project-wide
 constraints take priority even when the task uses different words.
@@ -23,46 +23,37 @@ Set `--max-bytes` to change it. When a complete item cannot fit, recall omits
 that item and sets `incomplete` to `true`. Ambiguous routes yield an
 `unresolved` source pointer. Existing Markdown and JSONL work without migration.
 
-[CLI examples and output contract](./docs/scripted-recall.md) · [Changelog](./CHANGELOG.md)
+[Try v0.9.0](#start-in-60-seconds) · [GitHub Release](https://github.com/focaxisdev/deja-vu/releases/tag/v0.9.0) · [CLI output contract](./docs/scripted-recall.md) · [Changelog](./CHANGELOG.md)
 
 ![Deja Vu turns tiny repo-local cues into minimal, relevant recall](./docs/assets/deja-vu-preview.svg)
 
 ## Start in 60 seconds
 
-In a fresh repo, run:
+Try the synthetic project in the **v0.9.0 GitHub source ZIP** with Node.js 20 or newer.
+Run this in an empty directory with `curl` and `unzip`. The recall commands only
+read the bundled example and need no package installation or build.
 
-```bash
-npx @focaxisdev/deja-vu init
+```sh
+curl -fsSL https://github.com/focaxisdev/deja-vu/archive/refs/tags/v0.9.0.zip -o deja-vu-0.9.0.zip
+unzip -q deja-vu-0.9.0.zip
+cd deja-vu-0.9.0/examples/protocol-project
+node ../../scripts/deja-vu.mjs recall "protocol-first positioning"
+node ../../scripts/deja-vu.mjs recall --max-bytes 32 "protocol-first positioning"
 ```
 
-That creates only the three required files:
+You can also download and extract the [source ZIP](https://github.com/focaxisdev/deja-vu/archive/refs/tags/v0.9.0.zip) in a file manager, then run the last three lines from the directory containing `deja-vu-0.9.0`.
 
-```text
-AGENTS.md
-memory/summary.md
-memory/impressions.jsonl
-```
+The first response has `"incomplete":false`. Its decision says the primary adoption path uses rules, workflow and Markdown memory files. Check `conditions.consequences` for the optional role of the engine and `source` for `memory/decisions/protocol-first-positioning.md`, relative to the example project. At 32 bytes, the complete output is `{"incomplete":true,"items":[]}`.
 
-Already have an `AGENTS.md`? Preserve it and append an idempotent, clearly marked Deja Vu rules block:
+## Adopt Deja Vu in your own repository
 
-```bash
-npx @focaxisdev/deja-vu init --merge-agents
-```
+Copy the three starter files into the matching locations in your repo, adding only files that are missing. If you already have an `AGENTS.md`, keep it and merge the Deja Vu rules into it by hand.
 
-Inspect the plan without touching files, or verify the finished setup:
+- `starter-kit/AGENTS.md` → `AGENTS.md`
+- `starter-kit/memory/summary.md` → `memory/summary.md`
+- `starter-kit/memory/impressions.jsonl` → `memory/impressions.jsonl`
 
-```bash
-npx @focaxisdev/deja-vu init --dry-run
-npx @focaxisdev/deja-vu doctor
-```
-
-![Deja Vu initializes and verifies the three-file memory setup](./docs/assets/deja-vu-terminal-demo.gif)
-
-Then start the next agent session with:
-
-> Follow AGENTS.md. Scan memory/impressions.jsonl before substantial work, load only the matching memory, and write back durable project context only.
-
-Prefer a zero-package setup? Copy the [`starter-kit/`](./starter-kit) instead. npm is a convenience layer, not the product.
+Use the same project ID in all three files and fill in your project summary. To use the downloaded CLI, run `node /path/to/deja-vu-0.9.0/scripts/deja-vu.mjs recall "current task"` from your own repo root. See the [starter kit](./starter-kit).
 
 ## What changes
 
@@ -141,13 +132,13 @@ Never store secrets, credentials, private keys, customer or user PII, full trans
 
 ## CLI reference
 
-The optional CLI serves the file-first protocol:
+These registry commands cover setup and health checks with the older 0.8.0 CLI. Use the [GitHub quickstart](#start-in-60-seconds) to try v0.9.0 recall.
 
 ```bash
-npx @focaxisdev/deja-vu init --agents codex,claude-code
-npx @focaxisdev/deja-vu init --merge-agents
-npx @focaxisdev/deja-vu doctor --json
-npx @focaxisdev/deja-vu explain
+npx @focaxisdev/deja-vu@0.8.0 init --agents codex,claude-code
+npx @focaxisdev/deja-vu@0.8.0 init --merge-agents
+npx @focaxisdev/deja-vu@0.8.0 doctor --json
+npx @focaxisdev/deja-vu@0.8.0 explain
 ```
 
 `init` creates missing files only. It never replaces existing files unless `--force` is explicitly passed. When `AGENTS.md` already exists without Deja Vu rules, the command reports that setup is incomplete; `--merge-agents` appends a marked block to unrelated rules and leaves conflicting or partial blocks for manual review.
@@ -187,10 +178,10 @@ Start here:
 
 ## Optional semantic engine
 
-The package also contains the original TypeScript semantic recall engine for projects that outgrow manual cue routing. It adds threshold-gated recall and plugin seams for embeddings, storage, scoring, and vector search while keeping Markdown memory canonical.
+The 0.8.0 registry package also contains the original TypeScript semantic recall engine for projects that outgrow manual cue routing. It adds threshold-gated recall and plugin seams for embeddings, storage, scoring, and vector search while keeping Markdown memory canonical.
 
 ```bash
-npm install @focaxisdev/deja-vu
+npm install @focaxisdev/deja-vu@0.8.0
 ```
 
 ```ts
