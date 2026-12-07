@@ -2,7 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
-## Unreleased
+## [0.9.0] - 2026-12-07
+
+- Add `deja-vu recall "<task>"` to the repo-local CLI. Ranked cues select active
+  decisions with their conditions and verifiable Markdown sources. Explicit
+  project constraints are eligible even without a keyword match.
+- Bound the entire JSON response to 2048 UTF-8 bytes by default. Use
+  `--max-bytes` to adjust the limit. Recall omits whole items and reports
+  `incomplete` when the byte budget or detail limit prevents full recall.
+- Deduplicate routes to the same source. Ambiguous summary and open-loop routes
+  return an `unresolved` pointer. Existing memory files need no migration.
+  The legacy scanner and writeback workflow remain available.
+- Update agent startup guidance and add regressions through the CLI and
+  installed package. See the [scripted recall contract](docs/scripted-recall.md).
+
+### Documentation since v0.8.0
 
 - Close out repository documentation after independently verifying the published
   0.8.0 registry metadata, original CI fingerprint, clean installation and CLI/API
