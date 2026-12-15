@@ -45,6 +45,8 @@ test("package metadata exposes memory CLI binaries and starter kit", () => {
   assert.ok(files.has("starter-kit/memory/summary.md"));
   assert.ok(files.has("starter-kit/memory/impressions.jsonl"));
   assert.ok(files.has("starter-kit/prompts/codex.md"));
+  const skill = "starter-kit/skills/pyramid-writeback/SKILL.md";
+  assert.ok(files.has(skill));
   assert.ok(files.has("docs/assets/deja-vu-preview.svg"));
   assert.ok(files.has("CONTRIBUTING.md"));
 
@@ -62,6 +64,7 @@ test("package metadata exposes memory CLI binaries and starter kit", () => {
   );
 
   const installedRoot = join(installRoot, "node_modules", "@focaxisdev", "deja-vu");
+  assert.equal(readFileSync(join(installedRoot, skill), "utf8"), readFileSync(join(root, skill), "utf8"));
   const installedManifest = JSON.parse(readFileSync(join(installedRoot, "package.json"), "utf8"));
   assert.equal(installedManifest.version, manifest.version);
   assert.equal(installedManifest.bin["deja-vu"], "scripts/deja-vu.mjs");

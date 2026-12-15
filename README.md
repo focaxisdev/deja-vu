@@ -120,6 +120,14 @@ Short prompts are included for:
 
 For chat-only tools, paste the rules and only the relevant memory files manually. Deja Vu is a protocol agents can follow; it does not claim every agent supports it automatically. See [agent compatibility](./docs/agent-compatibility.md).
 
+### Optional pyramid writeback
+
+After a task, point your agent at the [pyramid writeback Skill](./starter-kit/skills/pyramid-writeback/SKILL.md)
+and ask it to apply the checklist to that task. It helps distinguish project limits,
+scoped exceptions and pending checks before editing memory. `init` does not install
+it. Host invocation is manual unless your host is configured otherwise.
+See the [six synthetic cases and CLI comparison](./docs/pyramid-writeback.md).
+
 ## Safe by design
 
 Tracked memory is part of the repo and may be public. Write back only context that should change future work:
