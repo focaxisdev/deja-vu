@@ -5,7 +5,11 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-70f0c0.svg)](./LICENSE)
 [![Node.js 20+](https://img.shields.io/badge/node-%3E%3D20-7aa7ff.svg)](./package.json)
 
-**Stop re-explaining your repo every time you open a new AI coding-agent session.**
+## New chat. Same repo. Why explain it again?
+
+![Two example sessions: one repeats project context; Deja Vu recalls a relevant decision with its Markdown source.](./docs/assets/deja-vu-hero.svg)
+
+[Try it in 60 seconds](#start-in-60-seconds).
 
 Deja Vu is a three-file, repo-local memory system that any capable coding agent can follow. It keeps durable decisions and constraints beside the code, then loads only the smallest useful slice for the current task.
 
