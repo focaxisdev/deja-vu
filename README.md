@@ -15,39 +15,43 @@ Deja Vu is a three-file, repo-local memory system that any capable coding agent 
 
 No database. No vector store. No embeddings. No SaaS. No daemon. No required npm install.
 
-## New in v0.9.0 — bounded, traceable CLI recall
+## What's new in v0.10.0
 
-Before working on a task, the v0.9.0 recall CLI uses
-repo-local cues to select relevant decisions and returns each one with its
-conditions and the Markdown source you can check. Explicit project-wide
-constraints take priority even when the task uses different words.
+**Save the decision. Skip the transcript.** Ask your agent to use the
+[pyramid writeback Skill](./starter-kit/skills/pyramid-writeback/SKILL.md) after a task.
 
-The default limit is **2048 UTF-8 bytes** for the entire JSON response.
-Set `--max-bytes` to change it. When a complete item cannot fit, recall omits
-that item and sets `incomplete` to `true`. Ambiguous routes yield an
-`unresolved` source pointer. Existing Markdown and JSONL work without migration.
+- **Across the project** — Keep “never upload originals” in the summary.
+- **For gallery previews** — Record “use WebP except for SVG icons” with its source.
+- **Until release** — Track “check the JPEG proposal” and archive it once settled.
 
-[Try v0.9.0](#start-in-60-seconds) · [GitHub Release](https://github.com/focaxisdev/deja-vu/releases/tag/v0.9.0) · [CLI output contract](./docs/scripted-recall.md) · [Changelog](./CHANGELOG.md)
+No new dependencies. `init` leaves the Skill out. [Six synthetic cases](./docs/pyramid-writeback.md)
+check CLI output only. Automatic invocation and RAM or token savings are unverified.
+
+[GitHub Release](https://github.com/focaxisdev/deja-vu/releases/tag/v0.10.0) · [Changelog](./CHANGELOG.md)
 
 ![Deja Vu turns tiny repo-local cues into minimal, relevant recall](./docs/assets/deja-vu-preview.svg)
 
 ## Start in 60 seconds
 
-Try the synthetic project in the **v0.9.0 GitHub source ZIP** with Node.js 20 or newer.
+Try the synthetic project in the **v0.10.0 GitHub source ZIP** with Node.js 20 or newer.
 Run this in an empty directory with `curl` and `unzip`. The recall commands only
 read the bundled example and need no package installation or build.
 
 ```sh
-curl -fsSL https://github.com/focaxisdev/deja-vu/archive/refs/tags/v0.9.0.zip -o deja-vu-0.9.0.zip
-unzip -q deja-vu-0.9.0.zip
-cd deja-vu-0.9.0/examples/protocol-project
+curl -fsSL https://github.com/focaxisdev/deja-vu/archive/refs/tags/v0.10.0.zip -o deja-vu-0.10.0.zip
+unzip -q deja-vu-0.10.0.zip
+cd deja-vu-0.10.0/examples/protocol-project
 node ../../scripts/deja-vu.mjs recall "protocol-first positioning"
 node ../../scripts/deja-vu.mjs recall --max-bytes 32 "protocol-first positioning"
 ```
 
-You can also download and extract the [source ZIP](https://github.com/focaxisdev/deja-vu/archive/refs/tags/v0.9.0.zip) in a file manager, then run the last three lines from the directory containing `deja-vu-0.9.0`.
+You can also download and extract the [source ZIP](https://github.com/focaxisdev/deja-vu/archive/refs/tags/v0.10.0.zip) in a file manager, then run the last three lines from the directory containing `deja-vu-0.10.0`.
 
 The first response has `"incomplete":false`. Its decision says the primary adoption path uses rules, workflow and Markdown memory files. Check `conditions.consequences` for the optional role of the engine and `source` for `memory/decisions/protocol-first-positioning.md`, relative to the example project. At 32 bytes, the complete output is `{"incomplete":true,"items":[]}`.
+
+To try writeback, give your agent `starter-kit/skills/pyramid-writeback/SKILL.md`
+from the extracted folder and ask, “Use pyramid-writeback to propose a memory
+diff for this task. Show the source and any exceptions before editing.”
 
 ## Adopt Deja Vu in your own repository
 
@@ -57,7 +61,7 @@ Copy the three starter files into the matching locations in your repo, adding on
 - `starter-kit/memory/summary.md` → `memory/summary.md`
 - `starter-kit/memory/impressions.jsonl` → `memory/impressions.jsonl`
 
-Use the same project ID in all three files and fill in your project summary. To use the downloaded CLI, run `node /path/to/deja-vu-0.9.0/scripts/deja-vu.mjs recall "current task"` from your own repo root. See the [starter kit](./starter-kit).
+Use the same project ID in all three files and fill in your project summary. To use the downloaded CLI, run `node /path/to/deja-vu-0.10.0/scripts/deja-vu.mjs recall "current task"` from your own repo root. See the [starter kit](./starter-kit).
 
 ## What changes
 
@@ -66,7 +70,7 @@ Use the same project ID in all three files and fill in your project summary. To 
 | “Here is the architecture again…” | The repo carries a compact project summary. |
 | “We already rejected that approach because…” | Accepted decisions survive new chats. |
 | “Do not break the workaround from last week…” | Strong task cues route to one to three relevant records. |
-| Load a huge notes file or old transcript | Scan tiny cues first; load nothing when there is no match. |
+| Load a huge notes file or old transcript | Recall project limits and only the details that match. |
 | Memory stays trapped in one vendor | Markdown and JSONL travel with the repo. |
 
 Deja Vu does not replay old chats. It helps a new session recognize what it needs to know before planning.
@@ -99,7 +103,9 @@ From this checkout, the agent can run the read-only CLI before substantial work.
 node scripts/deja-vu.mjs recall --max-bytes 2048 "current task"
 ```
 
-The v0.9.0 CLI exposes the same command as `deja-vu recall`.
+The installed CLI from this source exposes the same command as `deja-vu recall`.
+Project-wide constraints can appear even without matching keywords. The default
+limit is **2048 UTF-8 bytes** for the entire JSON response.
 Use its JSON output as memory context. Each decision carries the conditions and source
 needed to check it. An `unresolved` item identifies a file that needs clarification.
 When `incomplete` is true, check the budget and cited sources before relying on the result.
@@ -120,14 +126,6 @@ Short prompts are included for:
 
 For chat-only tools, paste the rules and only the relevant memory files manually. Deja Vu is a protocol agents can follow; it does not claim every agent supports it automatically. See [agent compatibility](./docs/agent-compatibility.md).
 
-### Optional pyramid writeback
-
-After a task, point your agent at the [pyramid writeback Skill](./starter-kit/skills/pyramid-writeback/SKILL.md)
-and ask it to apply the checklist to that task. It helps distinguish project limits,
-scoped exceptions and pending checks before editing memory. `init` does not install
-it. Host invocation is manual unless your host is configured otherwise.
-See the [six synthetic cases and CLI comparison](./docs/pyramid-writeback.md).
-
 ## Safe by design
 
 Tracked memory is part of the repo and may be public. Write back only context that should change future work:
@@ -144,13 +142,14 @@ Never store secrets, credentials, private keys, customer or user PII, full trans
 
 ## CLI reference
 
-These registry commands cover setup and health checks with the older 0.8.0 CLI. Use the [GitHub quickstart](#start-in-60-seconds) to try v0.9.0 recall.
+From your own repo, use the CLI from the [GitHub quickstart](#start-in-60-seconds).
+Replace `/path/to` with the directory where you extracted the ZIP.
 
 ```bash
-npx @focaxisdev/deja-vu@0.8.0 init --agents codex,claude-code
-npx @focaxisdev/deja-vu@0.8.0 init --merge-agents
-npx @focaxisdev/deja-vu@0.8.0 doctor --json
-npx @focaxisdev/deja-vu@0.8.0 explain
+node /path/to/deja-vu-0.10.0/scripts/deja-vu.mjs init --agents codex,claude-code
+node /path/to/deja-vu-0.10.0/scripts/deja-vu.mjs init --merge-agents
+node /path/to/deja-vu-0.10.0/scripts/deja-vu.mjs doctor --json
+node /path/to/deja-vu-0.10.0/scripts/deja-vu.mjs explain
 ```
 
 `init` creates missing files only. It never replaces existing files unless `--force` is explicitly passed. When `AGENTS.md` already exists without Deja Vu rules, the command reports that setup is incomplete; `--merge-agents` appends a marked block to unrelated rules and leaves conflicting or partial blocks for manual review.
@@ -190,7 +189,7 @@ Start here:
 
 ## Optional semantic engine
 
-The 0.8.0 registry package also contains the original TypeScript semantic recall engine for projects that outgrow manual cue routing. It adds threshold-gated recall and plugin seams for embeddings, storage, scoring, and vector search while keeping Markdown memory canonical.
+The published [0.8.0 npm package](https://www.npmjs.com/package/@focaxisdev/deja-vu/v/0.8.0) contains the original TypeScript semantic recall engine for projects that outgrow manual cue routing. It adds threshold-gated recall and plugin seams for embeddings, storage, scoring, and vector search while keeping Markdown memory canonical.
 
 ```bash
 npm install @focaxisdev/deja-vu@0.8.0

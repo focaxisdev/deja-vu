@@ -47,6 +47,8 @@ test("package metadata exposes memory CLI binaries and starter kit", () => {
   assert.ok(files.has("starter-kit/prompts/codex.md"));
   const skill = "starter-kit/skills/pyramid-writeback/SKILL.md";
   assert.ok(files.has(skill));
+  assert.ok(files.has("docs/pyramid-writeback.md"));
+  assert.ok(files.has("docs/assets/deja-vu-hero.svg"));
   assert.ok(files.has("docs/assets/deja-vu-preview.svg"));
   assert.ok(files.has("CONTRIBUTING.md"));
 
@@ -65,6 +67,19 @@ test("package metadata exposes memory CLI binaries and starter kit", () => {
 
   const installedRoot = join(installRoot, "node_modules", "@focaxisdev", "deja-vu");
   assert.equal(readFileSync(join(installedRoot, skill), "utf8"), readFileSync(join(root, skill), "utf8"));
+  const readme = readFileSync(join(installedRoot, "README.md"), "utf8");
+  const tag = "v" + manifest.version;
+  const folder = "deja-vu-" + manifest.version;
+  const repo = "https://github.com/focaxisdev/deja-vu";
+  assert.ok(readme.includes("## What's new in " + tag));
+  assert.ok(readme.includes("](./" + skill + ")"));
+  assert.ok(readme.includes(repo + "/releases/tag/" + tag + ")"));
+  assert.ok(readme.includes(`curl -fsSL ${repo}/archive/refs/tags/${tag}.zip -o ${folder}.zip`));
+  assert.ok(readme.includes(`unzip -q ${folder}.zip`));
+  assert.ok(readme.includes(`cd ${folder}/examples/protocol-project`));
+  for (const match of readme.matchAll(/deja-vu-([0-9]+\.[0-9]+\.[0-9]+)/g)) {
+    assert.equal(match[1], manifest.version, "README extraction paths must use this version");
+  }
   const installedManifest = JSON.parse(readFileSync(join(installedRoot, "package.json"), "utf8"));
   assert.equal(installedManifest.version, manifest.version);
   assert.equal(installedManifest.bin["deja-vu"], "scripts/deja-vu.mjs");
