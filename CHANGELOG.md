@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.10.0] - 2026-12-15
+
+- Add the optional [pyramid writeback Skill](starter-kit/skills/pyramid-writeback/SKILL.md).
+  Ask an agent to keep project limits in the summary, record decisions with
+  their conditions and exceptions, and retire closed follow-ups. Unconfirmed
+  conflicts stay open for review until a replacement is explicitly accepted.
+- Compare two Markdown layouts through [six synthetic cases](docs/pyramid-writeback.md).
+  Check the packaged Skill and the source ZIP quickstart. No new dependencies,
+  migration, automatic invocation or changes to `init` and recall defaults.
+
 ## [0.9.0] - 2026-12-07
 
 - Add `deja-vu recall "<task>"` to the repo-local CLI. Ranked cues select active

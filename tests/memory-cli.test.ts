@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseExpectedCliFailure } from "./helpers/cli-errors.js";
@@ -551,3 +551,101 @@ test("legacy shared routes stay unresolved and inactive cues or targets cannot s
   assert.equal(scan.level, "strong");
   assert.equal(scan.budget.detail_records_loaded, 0);
 });
+
+// Two hand-authored encodings of the same six events in docs/pyramid-writeback.md.
+// Only the placement of the module condition varies. No model writes these files.
+for (const heading of ["Scope", "Conditions"]) {
+  test(`pyramid writeback: synthetic CLI replay with ## ${heading}`, (t) => {
+    const project = mkdtempSync(join(tmpdir(), "dejavu-pyramid-"));
+    t.after(() => rmSync(project, { recursive: true, force: true }));
+    const scope = "project:gallery";
+    assert.equal(runCliJson(["init", "--project-id", scope], project).ready, true);
+    assert.equal(existsSync(join(project, "skills")), false);
+    const memory = join(project, "memory");
+    for (const dir of ["decisions", "open-loops"]) mkdirSync(join(memory, dir));
+    const read = (file: string) => readFileSync(join(memory, file), "utf8");
+    const write = (file: string, lines: string[]) => writeFileSync(join(memory, file), lines.join("\n") + "\n");
+    const doctor = () => runCliJson(["doctor"], project).diagnostics;
+    const check = (query: string, items: unknown[]) => {
+      const stdout = execFileSync(process.execPath, [unifiedCli, "recall", query], { cwd: project });
+      assert.ok(stdout.length <= 2048);
+      assert.deepEqual(JSON.parse(stdout.toString()), { incomplete: false, items });
+    };
+
+    const updated = "2026-06-01";
+    const header = (id: string, status = "active", link?: string) => [
+      "---", "id: " + id, "title: " + id, "status: " + status, "scope: " + scope,
+      "updated: " + updated, ...(link ? [link] : []), "---", "# " + id,
+    ];
+    const cue = (id: string, path: string, keywords: string[]) => ({
+      schema_version: 1, id, scope, title: id, keywords, record_path: "memory/" + path, updated, status: "active",
+    });
+    const rule = "- Never upload originals (G1).";
+    const global = { kind: "project_constraints", scope, source: "memory/summary.md", section: "stable constraints", text: rule };
+    const condition = "Only for gallery previews.";
+    const exception = "Keep SVG icons unchanged.";
+    const old = cue("png", "decisions/png.md", ["preview", "gallery", "png", "icons", "format"]);
+    const next = cue("webp", "decisions/webp.md", ["preview", "gallery", "webp", "icons", "format"]);
+    const loop = cue("verify", "open-loops/verify.md", ["preview", "verify", "jpeg", "review", "proposal"]);
+    const pending = { kind: "unresolved", source: loop.record_path };
+    const decision = (source: string, text: string) => heading === "Scope" ? { kind: "unresolved", source } : {
+      kind: "decision", scope, source, decision: text, conditions: { conditions: condition, exceptions: exception, consequences: "Adjust encoder." },
+    };
+    const summary = (format: string, open: boolean) => write("summary.md", [
+      ...header("summary"), "## Current objective", "Build a gallery (G0).", "## Stable constraints", rule,
+      "## Current decisions", `[Format](decisions/${format}.md)`, "## Open loops", open ? "[Check](open-loops/verify.md)" : "None.",
+    ]);
+    const index = (...routes: object[]) => write("impressions.jsonl", [
+      cue("summary", "summary.md", ["gallery", "uploads", "originals", "objective", "constraints"]), ...routes,
+    ].map(route => JSON.stringify(route)));
+    const body = (text: string) => [
+      "## Decision", text, "## " + heading, condition, "## Exceptions", exception,
+      "## Rationale", "Bound preview size.", "## Consequences", "Adjust encoder.", "## Related records", "[Gallery](../summary.md)",
+    ];
+
+    // 1–2. A global limit survives zero overlap. A narrow exception travels with its decision or requires review.
+    const png = "Use PNG (G2).";
+    write("decisions/png.md", [...header("png"), ...body(png)]);
+    summary("png", false);
+    index(old);
+    check("typography", [global]);
+    check("preview", [global, decision(old.record_path, png)]);
+    assert.deepEqual(doctor(), []);
+
+    // 3. Unconfirmed JPEG conflicts with G2. Only the verification task is new.
+    const accepted = read("decisions/png.md");
+    const question = ["## Owner", "Maintainer", "## Opened", updated, "## Next trigger",
+      "Before release, confirm or reject the unverified JPEG proposal (G3).",
+      "## Why it matters", "Conflicts with [G2](../decisions/png.md)."];
+    write("open-loops/verify.md", [...header("verify"), ...question]);
+    summary("png", true);
+    index(old, loop);
+    assert.equal(read("decisions/png.md"), accepted);
+    check("preview", [global, decision(old.record_path, png), pending]);
+    assert.deepEqual(doctor(), []);
+
+    // 4–5. G4 replaces G2 and retains the exception. G5 closes G3.
+    const webp = "Use WebP (G4).";
+    write("decisions/png.md", [...header("png", "superseded", "superseded_by: " + next.record_path), ...body(png)]);
+    write("decisions/webp.md", [...header("webp", "active", "supersedes: " + old.record_path), ...body(webp)]);
+    const retired = { ...old, status: "superseded", superseded_by: next.id };
+    summary("webp", true);
+    index(retired, next, loop);
+    check("preview", [global, decision(next.record_path, webp), pending]);
+    assert.deepEqual(doctor(), []);
+    write("open-loops/verify.md", [...header("verify", "archived"), ...question, "Rejected (G5)."]);
+    summary("webp", false);
+    index(retired, next, { ...loop, status: "archived" });
+    check("verify", [global]);
+    check("preview", [global, decision(next.record_path, webp)]);
+    assert.doesNotMatch(read("summary.md"), /verify|png/);
+
+    // 6. Negative control in this disposable project. A warning fails our fixture review.
+    const clean = read("decisions/webp.md");
+    write("decisions/webp.md", [clean, "user: synthetic chatter", "assistant: repeated chatter"]);
+    assert.ok(doctor().some((d: { message: string }) => /transcript/.test(d.message)));
+    writeFileSync(join(memory, "decisions/webp.md"), clean);
+    assert.deepEqual(doctor(), []);
+    check("chatter", [global]);
+  });
+}
